@@ -58,8 +58,3 @@ python app.py
 ```bash
 python -m unittest -v
 ```
-
-## GitHub Actions
-
-Один workflow `ci.yml`. При Pull Request выполняются тесты. При push в `main`
-после тестов публикуются Docker-образ в ghcr.io и документация на GitHub Pages.
