@@ -1,0 +1,11 @@
+.git
+.github
+__pycache__
+*.pyc
+.pytest_cache
+.coverage
+tests
+test_api.py
+docs
+README.md
+REPORT.md

@@ -1,0 +1,910 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Банк задач с подсказками — API",
+    "version": "1.0.0",
+    "description": "REST API банка математических задач для 5–9 классов.\n\nСервер отдаёт условия задач, раскрывает подсказки по одной и проверяет\nчисловой ответ. В списках и карточках задач намеренно отсутствуют эталонные\nответы, решения и тексты подсказок: клиент получает их только через\nсоответствующие действия.\n\n### Форматы ответа\n\nПроверка точная и не зависит от вычислительной погрешности чисел с плавающей\nточкой. Принимаются целые числа (`42`), десятичные дроби с точкой или запятой\n(`4.75`, `4,75`), обыкновенные дроби (`19/4`), смешанные числа (`1 1/2`),\nнеобязательный знак процента (`48%`) и знак минус `−`. Эквивалентные записи\nсчитаются одним ответом: например, `0,5`, `1/2` и `2/4` равны.\n\n### CORS\n\nЛюбой origin разрешён, поэтому опубликованный интерфейс GitHub Pages может\nобращаться к локально запущенному контейнеру. Учётные данные не требуются.\n",
+    "license": {
+      "name": "Учебный проект"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Локальный сервер или контейнер, опубликованный на порту 3000"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Служебные",
+      "description": "Проверка доступности и метаданные банка"
+    },
+    {
+      "name": "Задачи",
+      "description": "Каталог задач, условия, подсказки и проверка ответов"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Служебные"
+        ],
+        "operationId": "getHealth",
+        "summary": "Проверить доступность сервера",
+        "responses": {
+          "200": {
+            "description": "Сервер доступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok",
+                  "service": "tema16-hint-bank-api",
+                  "version": "1.0.0",
+                  "taskCount": 45
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meta": {
+      "get": {
+        "tags": [
+          "Служебные"
+        ],
+        "operationId": "getBankMeta",
+        "summary": "Получить состав банка для фильтров",
+        "description": "Возвращает общее число задач и количество задач по классам, темам и\nуровням сложности. Счётчики всегда описывают весь банк, а не текущую\nвыборку.\n",
+        "responses": {
+          "200": {
+            "description": "Справочник фильтров",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BankMeta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks": {
+      "get": {
+        "tags": [
+          "Задачи"
+        ],
+        "operationId": "listTasks",
+        "summary": "Найти задачи по фильтрам",
+        "description": "Возвращает краткие карточки задач без условий, подсказок и ответов.\nВсе фильтры объединяются по «И». Результат отсортирован сначала по\nклассу, затем по идентификатору.\n",
+        "parameters": [
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "description": "Класс, задачи которого нужно вернуть",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                5,
+                6,
+                7,
+                8,
+                9
+              ]
+            },
+            "example": 7
+          },
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "description": "Машинное имя темы из справочника `/api/v1/meta`",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "arithmetic",
+                "fractions",
+                "percentages",
+                "number-theory",
+                "expressions",
+                "equations",
+                "functions",
+                "progressions",
+                "geometry",
+                "probability"
+              ]
+            },
+            "example": "geometry"
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "required": false,
+            "description": "Уровень сложности задачи",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ]
+            },
+            "example": "medium"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Поиск по идентификатору, названию, условию и названию темы. Регистр,\nразличие «е» и «ё» и лишние пробелы не учитываются. Пробелы по краям\nобрезаются; строка длиннее 100 символов отклоняется.\n",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "example": "треугольник"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Номер страницы, начиная с 1",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Количество задач на странице",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Страница результатов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskListResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "g7-05",
+                      "title": "Внешний угол треугольника",
+                      "grade": 7,
+                      "topic": "geometry",
+                      "topicTitle": "Геометрия",
+                      "difficulty": "medium",
+                      "hintCount": 3
+                    }
+                  ],
+                  "page": 1,
+                  "limit": 12,
+                  "total": 1,
+                  "totalPages": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TaskId"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Задачи"
+        ],
+        "operationId": "getTask",
+        "summary": "Получить условие задачи",
+        "description": "Возвращает подробную карточку без эталонного ответа, решения и текстов\nподсказок. Число доступных подсказок указано в `hintCount`.\n",
+        "responses": {
+          "200": {
+            "description": "Карточка задачи",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                },
+                "example": {
+                  "id": "g7-05",
+                  "title": "Внешний угол треугольника",
+                  "grade": 7,
+                  "topic": "geometry",
+                  "topicTitle": "Геометрия",
+                  "difficulty": "medium",
+                  "hintCount": 3,
+                  "prompt": "В треугольнике ABC угол A равен 48°, угол B равен 63°. Найдите внешний угол при вершине C. Ответ дайте в градусах.",
+                  "answerHint": "Целое число"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/TaskNotFound"
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{id}/hints/{step}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TaskId"
+        },
+        {
+          "name": "step",
+          "in": "path",
+          "required": true,
+          "description": "Порядковый номер подсказки, начиная с 1",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Задачи"
+        ],
+        "operationId": "getTaskHint",
+        "summary": "Получить одну подсказку по номеру",
+        "description": "Каждая задача содержит три градуированные подсказки. Интерфейс запрашивает\nих последовательно, но HTTP-маршрут не хранит состояние и позволяет\nзапросить любой допустимый номер шага.\n",
+        "responses": {
+          "200": {
+            "description": "Текст запрошенной подсказки",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HintResponse"
+                },
+                "example": {
+                  "taskId": "g7-05",
+                  "step": 1,
+                  "totalSteps": 3,
+                  "hint": "Сумма углов треугольника равна 180°. Найдите внутренний угол C."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "description": "Задача не найдена (`TASK_NOT_FOUND`) или для неё нет подсказки с таким\nномером (`HINT_NOT_FOUND`).\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "taskNotFound": {
+                    "summary": "Задача не найдена",
+                    "value": {
+                      "error": {
+                        "code": "TASK_NOT_FOUND",
+                        "message": "Задача с указанным идентификатором не найдена."
+                      }
+                    }
+                  },
+                  "hintNotFound": {
+                    "summary": "Подсказки с таким номером нет",
+                    "value": {
+                      "error": {
+                        "code": "HINT_NOT_FOUND",
+                        "message": "У задачи g7-05 нет подсказки с номером 4."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{id}/attempts": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TaskId"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Задачи"
+        ],
+        "operationId": "checkTaskAnswer",
+        "summary": "Проверить ответ на задачу",
+        "description": "Сравнивает введённый ответ с эталоном как точное рациональное число.\nОтвет сервера `200` означает, что попытка обработана; правильность\nопределяется полем `correct`. Если ответ не удалось разобрать как число,\nвозвращается `correct: false`, `formatValid: false`. При неверном, но\nраспознанном ответе `formatValid: true`, а правильный ответ и решение не\nраскрываются.\n\nСервер не сохраняет попытки: каждый запрос независим. Ответ этого маршрута\nне кэшируется.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerAttempt"
+              },
+              "example": {
+                "answer": "110"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Результат проверки ответа",
+            "headers": {
+              "Cache-Control": {
+                "description": "Всегда содержит `no-store`",
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResult"
+                },
+                "examples": {
+                  "correct": {
+                    "summary": "Верный ответ",
+                    "value": {
+                      "correct": true,
+                      "formatValid": true,
+                      "feedback": "Верно! Ответ совпадает с эталонным значением.",
+                      "answer": "111",
+                      "explanation": "∠C = 180° − (48° + 63°) = 69°. Внешний угол при вершине C равен 180° − 69° = 111° (или 48° + 63° = 111°)."
+                    }
+                  },
+                  "incorrect": {
+                    "summary": "Неверный числовой ответ",
+                    "value": {
+                      "correct": false,
+                      "formatValid": true,
+                      "feedback": "Пока неверно. Проверьте вычисления или откройте следующую подсказку."
+                    }
+                  },
+                  "invalidFormat": {
+                    "summary": "Строка не является числом",
+                    "value": {
+                      "correct": false,
+                      "formatValid": false,
+                      "feedback": "Не удалось распознать число. Введите целое число, десятичную дробь (например, 4,75) или обыкновенную дробь (например, 3/4)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/TaskNotFound"
+          },
+          "415": {
+            "description": "Тело прислано не как `application/json`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Ожидается Content-Type: application/json."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "TaskId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Идентификатор задачи в формате `g<класс>-<номер>`",
+        "schema": {
+          "type": "string",
+          "pattern": "^g[5-9]-0[1-9]$"
+        },
+        "example": "g7-05"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Некорректные параметры, тело или JSON. В `details` перечислены нарушения\nсхемы для ошибок валидации.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "invalidQuery": {
+                "summary": "Недопустимый класс",
+                "value": {
+                  "error": {
+                    "code": "INVALID_QUERY",
+                    "message": "Некорректные параметры запроса.",
+                    "details": [
+                      {
+                        "path": "grade",
+                        "message": "Invalid input: expected number, received NaN"
+                      }
+                    ]
+                  }
+                }
+              },
+              "invalidBody": {
+                "summary": "Пустой ответ",
+                "value": {
+                  "error": {
+                    "code": "INVALID_BODY",
+                    "message": "Некорректные данные запроса.",
+                    "details": [
+                      {
+                        "path": "answer",
+                        "message": "Too small"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "TaskNotFound": {
+        "description": "Задача с указанным идентификатором не найдена",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": {
+                "code": "TASK_NOT_FOUND",
+                "message": "Задача с указанным идентификатором не найдена."
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "service",
+          "version",
+          "taskCount"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "example": "tema16-hint-bank-api"
+          },
+          "version": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "taskCount": {
+            "type": "integer",
+            "example": 45
+          }
+        }
+      },
+      "GradeCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grade",
+          "count"
+        ],
+        "properties": {
+          "grade": {
+            "type": "integer",
+            "enum": [
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 9
+          }
+        }
+      },
+      "TopicCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slug",
+          "title",
+          "count"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "enum": [
+              "arithmetic",
+              "fractions",
+              "percentages",
+              "number-theory",
+              "expressions",
+              "equations",
+              "functions",
+              "progressions",
+              "geometry",
+              "probability"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "Геометрия"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "DifficultyCount": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "count"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 12
+          }
+        }
+      },
+      "BankMeta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskCount",
+          "grades",
+          "topics",
+          "difficulties"
+        ],
+        "properties": {
+          "taskCount": {
+            "type": "integer",
+            "example": 45
+          },
+          "grades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GradeCount"
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopicCount"
+            }
+          },
+          "difficulties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DifficultyCount"
+            }
+          }
+        }
+      },
+      "Difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "description": "Уровень сложности: `easy` — базовый, `medium` — тренировочный,\n`hard` — повышенной сложности.\n"
+      },
+      "TaskSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "grade",
+          "topic",
+          "topicTitle",
+          "difficulty",
+          "hintCount"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^g[5-9]-0[1-9]$",
+            "example": "g7-05"
+          },
+          "title": {
+            "type": "string",
+            "example": "Внешний угол треугольника"
+          },
+          "grade": {
+            "type": "integer",
+            "enum": [
+              5,
+              6,
+              7,
+              8,
+              9
+            ]
+          },
+          "topic": {
+            "type": "string",
+            "example": "geometry"
+          },
+          "topicTitle": {
+            "type": "string",
+            "example": "Геометрия"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "hintCount": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 3
+          }
+        }
+      },
+      "TaskDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TaskSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "prompt",
+              "answerHint"
+            ],
+            "properties": {
+              "prompt": {
+                "type": "string",
+                "description": "Условие задачи; переносы строк обозначают отдельные строки системы уравнений",
+                "example": "Решите уравнение: 3 · (x − 4) = 2x + 5."
+              },
+              "answerHint": {
+                "type": "string",
+                "description": "Подсказка о допустимом формате записи ответа",
+                "example": "Целое число"
+              }
+            }
+          }
+        ]
+      },
+      "TaskListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskSummary"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Количество страниц; для пустой выборки равно нулю"
+          }
+        }
+      },
+      "HintResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "step",
+          "totalSteps",
+          "hint"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "example": "g7-05"
+          },
+          "step": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "totalSteps": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 3
+          },
+          "hint": {
+            "type": "string",
+            "example": "Сумма углов треугольника равна 180°. Найдите внутренний угол C."
+          }
+        }
+      },
+      "AnswerAttempt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answer"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Ответ ученика в виде целого числа, десятичной или обыкновенной дроби.\nСтрока из одних пробелов недопустима.\n",
+            "example": "111"
+          }
+        }
+      },
+      "AttemptResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "correct",
+          "formatValid",
+          "feedback"
+        ],
+        "properties": {
+          "correct": {
+            "type": "boolean",
+            "description": "Ответ математически равен эталону"
+          },
+          "formatValid": {
+            "type": "boolean",
+            "description": "Строку удалось разобрать как число"
+          },
+          "feedback": {
+            "type": "string",
+            "description": "Готовое сообщение для пользователя"
+          },
+          "answer": {
+            "type": "string",
+            "description": "Эталонная запись ответа; присутствует только при `correct: true`",
+            "example": "111"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "Объяснение решения; присутствует только при `correct: true`"
+          }
+        }
+      },
+      "ErrorDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "message"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Путь к полю, не прошедшему проверку",
+            "example": "grade"
+          },
+          "message": {
+            "type": "string",
+            "example": "Too small"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Машиночитаемый код ошибки",
+            "example": "TASK_NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "example": "Задача с указанным идентификатором не найдена."
+          },
+          "details": {
+            "type": "array",
+            "description": "Список нарушений схемы для ошибок валидации",
+            "items": {
+              "$ref": "#/components/schemas/ErrorDetail"
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        }
+      }
+    }
+  }
+}
