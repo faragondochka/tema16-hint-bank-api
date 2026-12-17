@@ -38,7 +38,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tema16-hint-bank-py"
-          docker build -t "$image:latest" -t "$image:$GITHUB_SHA" .
+          docker build --provenance=false --sbom=false -t "$image:latest" -t "$image:$GITHUB_SHA" .
           docker push --all-tags "$image"
 
   pages:
