@@ -11,13 +11,13 @@
 ### 1. Скачивание Docker-образа
 
 ```bash
-docker pull ghcr.io/faragondochka/tema16-hint-bank-api:latest
+docker pull ghcr.io/faragondochka/tema16-hint-bank-py:latest
 ```
 
 ### 2. Запуск контейнера
 
 ```bash
-docker run -d --name tema16-hint-bank -p 127.0.0.1:3000:3000 ghcr.io/faragondochka/tema16-hint-bank-api:latest
+docker run -d --name tema16-hint-bank -p 127.0.0.1:3000:3000 ghcr.io/faragondochka/tema16-hint-bank-py:latest
 ```
 
 ### 3. Проверка
