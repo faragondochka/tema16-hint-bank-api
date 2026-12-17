@@ -67,17 +67,25 @@ Docker-образ в ghcr.io с тегами `latest` и SHA коммита и �
 
 ### 5. Настройка GitHub и результаты публикации
 
-Нужно создать публичные репозитории `tema16-hint-bank-api` и
-`tema16-hint-bank-web`, включить Actions и выбрать для Pages источник
-GitHub Actions. После первого push пакет ghcr.io сделать публичным.
+Созданы публичные репозитории `faragondochka/tema16-hint-bank-api` и
+`faragondochka/tema16-hint-bank-web` с веткой `main`. В обоих включены Actions,
+для GitHub Pages выбран источник GitHub Actions, адреса сайтов указаны в поле
+About → Website.
 
-Фактические результаты после публикации:
+Фактические результаты:
 
-- Публичный репозиторий и основная ветка: ______
-- Ссылка на успешные проверки Pull Request: ______
-- Адрес Swagger UI в About → Website: ______
-- Ссылка на запуск публикации из main: ______
-- Имя пакета GHCR, видимость и результат скачивания без авторизации: ______
+- Курсовая: https://github.com/faragondochka/tema16-hint-bank-api
+- ЛР4: https://github.com/faragondochka/tema16-hint-bank-web
+- Проверка Pull Request курсовой: задание «Тесты» прошло успешно,
+  https://github.com/faragondochka/tema16-hint-bank-api/pull/1
+- Проверка Pull Request ЛР4: задания «Тесты» и «Линтер и сборка» прошли,
+  https://github.com/faragondochka/tema16-hint-bank-web/pull/1
+- Swagger UI: https://faragondochka.github.io/tema16-hint-bank-api/
+- Сайт ЛР4: https://faragondochka.github.io/tema16-hint-bank-web/
+- Публикация из main: https://github.com/faragondochka/tema16-hint-bank-api/actions/runs/50144639834
+- Образ: `ghcr.io/faragondochka/tema16-hint-bank-py:latest`, публичный.
+  Анонимные `docker pull` и запуск контейнера выполнены успешно, контейнер
+  стал healthy и вернул `taskCount: 45`.
 
 ### Вывод
 
